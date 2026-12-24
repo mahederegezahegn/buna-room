@@ -57,7 +57,7 @@ declare
   i integer;
 begin
   select value into key from cafe_secrets where name = 'stamp_key';
-  mac := hmac(p_bucket::text || ':STAMP', convert_to(key, 'UTF8'), 'sha256');
+  mac := hmac(convert_to(p_bucket::text || ':STAMP', 'UTF8'), convert_to(key, 'UTF8'), 'sha256');
   for i in 0..5 loop
     out := out || substr(alphabet, (get_byte(mac, i) % 32) + 1, 1);
   end loop;

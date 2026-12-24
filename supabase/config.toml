@@ -1,0 +1,6 @@
+# Edge Function settings for the Birr Tracker API.
+# The mobile app sends its own Bearer session token, not a Supabase JWT, so the gateway must not
+# require one for this function. Auth is checked inside the function (see functions/api/index.ts).
+
+[functions.api]
+verify_jwt = false
