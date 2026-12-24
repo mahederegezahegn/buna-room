@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { ArrowLeft, Copy, Check, RefreshCw } from 'lucide-react';
-import {
-  generateRotatingToken,
-  getSecondsRemainingInWindow,
-  getWindowProgressFraction,
-} from '../../utils/qrToken';
+import { loyaltyStore } from '../../services/loyaltyStore';
 import { TRANSLATIONS, type Language } from '../../i18n/translations';
+
+const WINDOW_SECONDS = 60;
 
 interface CounterScreenProps {
   language: Language;
@@ -20,9 +18,12 @@ export function CounterScreen({
   onNotify,
 }: CounterScreenProps) {
   const t = TRANSLATIONS[language];
+  // The code comes from the server; between fetches we count down locally.
+  const [stamp, setStamp] = useState<{ code: string; secondsLeft: number; fetchedAt: number } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const fetchingRef = useRef(false);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -31,13 +32,39 @@ export function CounterScreen({
     return () => window.clearInterval(interval);
   }, []);
 
-  const token = generateRotatingToken('STAMP', nowMs);
-  const secondsLeft = getSecondsRemainingInWindow(nowMs);
-  const progress = getWindowProgressFraction(nowMs);
+  const refresh = useCallback(async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
+    try {
+      const r = await loyaltyStore.fetchCurrentStampCode();
+      setStamp({ code: r.code, secondsLeft: r.secondsLeft, fetchedAt: Date.now() });
+    } catch {
+      onNotify('Could not load the stamp code. Check the connection.');
+    } finally {
+      fetchingRef.current = false;
+    }
+  }, [onNotify]);
 
   useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const elapsedSec = stamp ? (nowMs - stamp.fetchedAt) / 1000 : 0;
+  const secondsLeft = stamp ? Math.max(0, Math.ceil(stamp.secondsLeft - elapsedSec)) : WINDOW_SECONDS;
+  const progress = Math.max(0, Math.min(1, secondsLeft / WINDOW_SECONDS));
+
+  // Window ended: ask the server for the next code (once).
+  useEffect(() => {
+    if (stamp && secondsLeft === 0) void refresh();
+  }, [stamp, secondsLeft, refresh]);
+
+  const code = stamp?.code ?? '------';
+  const payload = `BUNA:STAMP:${code}`;
+
+  useEffect(() => {
+    if (!stamp) return;
     let active = true;
-    QRCode.toDataURL(token.payload, {
+    QRCode.toDataURL(payload, {
       width: 280,
       margin: 2,
       color: {
@@ -55,16 +82,16 @@ export function CounterScreen({
     return () => {
       active = false;
     };
-  }, [token.payload]);
+  }, [payload, stamp]);
 
   const handleCopyCode = async () => {
     try {
-      await navigator.clipboard.writeText(token.code);
+      await navigator.clipboard.writeText(code);
       setCopied(true);
       onNotify(`Copied live Stamp code`);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      onNotify(`Code: ${token.code}`);
+      onNotify(`Code: ${code}`);
     }
   };
 
@@ -115,7 +142,7 @@ export function CounterScreen({
           </div>
           <div className="flex items-center gap-2 mb-5">
             <div className="px-4 py-2 rounded-xl bg-[#FAF8F5] border border-[#E7E5E0] font-mono-num text-2xl font-semibold tracking-[0.22em] text-[#18181B]">
-              {token.code}
+              {code}
             </div>
             <button
               type="button"

@@ -1,4 +1,7 @@
-import type { QrTokenType } from '../utils/qrToken';
+import { createClient } from '@supabase/supabase-js';
+
+import { computeCodeForBucket, getSecondsRemainingInWindow, getTimeBucket } from '../utils/qrToken';
+import { SupabaseLoyaltyStore } from './supabaseLoyaltyStore';
 
 export interface LoyaltyCustomer {
   phone: string; // Normalized 10-digit Ethiopian number: 09XXXXXXXX or 07XXXXXXXX
@@ -77,8 +80,10 @@ export interface LoyaltyStore {
   addStamps(phone: string, amount: number): Promise<LoyaltyCustomer>;
   redeemFreeDrink(phone: string): Promise<LoyaltyCustomer>;
   recordSpin(phone: string): Promise<LoyaltyCustomer>;
-  isTokenUsed(phone: string, type: QrTokenType, bucket: number): Promise<boolean>;
-  markTokenUsed(phone: string, type: QrTokenType, bucket: number): Promise<void>;
+  /** Adds one stamp for a scanned code. The server checks the code and marks it used. */
+  awardStamp(phone: string, code: string): Promise<LoyaltyCustomer>;
+  /** Counter screen: the code that is valid right now, and seconds until it rotates. */
+  fetchCurrentStampCode(): Promise<{ code: string; secondsLeft: number }>;
 }
 
 const CUSTOMERS_KEY = 'buna_room_customers_v1';
@@ -214,26 +219,32 @@ class LocalStorageLoyaltyStore implements LoyaltyStore {
     return updated;
   }
 
-  async isTokenUsed(
-    phone: string,
-    type: QrTokenType,
-    bucket: number
-  ): Promise<boolean> {
-    const key = `${phone}:${type}:${bucket}`;
-    return readUsedTokens().includes(key);
+  /**
+   * DEVELOPMENT ONLY. The code is checked with the secret in this bundle, so anyone can forge it.
+   * Production uses SupabaseLoyaltyStore, where the server checks the code.
+   */
+  async awardStamp(phone: string, code: string): Promise<LoyaltyCustomer> {
+    const now = getTimeBucket();
+    const wanted = code.toUpperCase();
+    const bucket = [now, now - 1].find((b) => computeCodeForBucket('STAMP', b) === wanted);
+    if (bucket === undefined) throw new Error('CODE_INVALID_OR_EXPIRED');
+    const key = `${phone}:STAMP:${bucket}`;
+    const used = readUsedTokens();
+    if (used.includes(key)) throw new Error('CODE_ALREADY_USED');
+    writeUsedTokens([...used, key]);
+    return this.addStamps(phone, 1);
   }
 
-  async markTokenUsed(
-    phone: string,
-    type: QrTokenType,
-    bucket: number
-  ): Promise<void> {
-    const key = `${phone}:${type}:${bucket}`;
-    const existing = readUsedTokens();
-    if (!existing.includes(key)) {
-      writeUsedTokens([...existing, key]);
-    }
+  async fetchCurrentStampCode(): Promise<{ code: string; secondsLeft: number }> {
+    return { code: computeCodeForBucket('STAMP', getTimeBucket()), secondsLeft: getSecondsRemainingInWindow() };
   }
 }
 
-export const loyaltyStore: LoyaltyStore = new LocalStorageLoyaltyStore();
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+/** Supabase when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are set, otherwise the local dev store. */
+export const loyaltyStore: LoyaltyStore =
+  SUPABASE_URL && SUPABASE_ANON_KEY
+    ? new SupabaseLoyaltyStore(createClient(SUPABASE_URL, SUPABASE_ANON_KEY))
+    : new LocalStorageLoyaltyStore();

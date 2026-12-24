@@ -176,3 +176,37 @@ export function validateRotatingToken(
     reason: 'Code expired or invalid. Ask the cashier to show the live screen.',
   };
 }
+
+/**
+ * Format-only parse of a scanned payload ("BUNA:STAMP:ABC123") or a typed 6-character code.
+ * It does NOT check the code: the server (award_stamp) decides whether a code is valid, so the
+ * client never needs the secret.
+ */
+export function parseScannedCode(
+  rawInput: string,
+  expectedType?: QrTokenType
+): { valid: true; type: QrTokenType; code: string } | { valid: false; reason: string } {
+  const cleaned = rawInput.trim().toUpperCase().replace(/\s+/g, '');
+  if (!cleaned) return { valid: false, reason: 'Please enter or scan a code.' };
+
+  let type: QrTokenType = expectedType ?? 'STAMP';
+  let code = cleaned.replace(/-/g, '');
+  if (cleaned.startsWith('BUNA:')) {
+    const parts = cleaned.split(':');
+    if (parts.length !== 3) return { valid: false, reason: 'Unrecognized QR format.' };
+    if (parts[1] !== 'STAMP' && parts[1] !== 'SPIN') return { valid: false, reason: 'Invalid QR token type.' };
+    if (expectedType && parts[1] !== expectedType) {
+      return {
+        valid: false,
+        reason:
+          expectedType === 'STAMP'
+            ? 'This is a Spin QR code. Scan a Stamp QR instead.'
+            : 'This is a Stamp QR code. Ask the cashier for the 800+ Spin QR.',
+      };
+    }
+    type = parts[1];
+    code = parts[2];
+  }
+  if (!/^[A-Z2-9]{6}$/.test(code)) return { valid: false, reason: 'Code must be 6 characters.' };
+  return { valid: true, type, code };
+}
