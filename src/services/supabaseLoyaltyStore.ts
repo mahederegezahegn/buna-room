@@ -78,8 +78,25 @@ export class SupabaseLoyaltyStore implements LoyaltyStore {
     return { code: row.code, secondsLeft: row.secondsLeft };
   }
 
-  async redeemFreeDrink(phone: string): Promise<LoyaltyCustomer> {
-    const { data, error } = await this.db.rpc('redeem_free_drink', { p_phone: phone });
+  /** Customers cannot redeem themselves: staff do it from the admin page (REDEEM_AT_COUNTER). */
+  async redeemFreeDrink(): Promise<LoyaltyCustomer> {
+    throw new Error('REDEEM_AT_COUNTER');
+  }
+
+  async adminListCustomers(pin: string): Promise<LoyaltyCustomer[]> {
+    const { data, error } = await this.db.rpc('admin_list_customers', { p_pin: pin });
+    if (error) fail(error);
+    return ((data ?? []) as CustomerRow[]).map(toCustomer);
+  }
+
+  async adminAddStamp(pin: string, phone: string): Promise<LoyaltyCustomer> {
+    const { data, error } = await this.db.rpc('admin_add_stamp', { p_pin: pin, p_phone: phone });
+    if (error) fail(error);
+    return toCustomer(data as CustomerRow);
+  }
+
+  async adminRedeemFreeDrink(pin: string, phone: string): Promise<LoyaltyCustomer> {
+    const { data, error } = await this.db.rpc('admin_redeem_free_drink', { p_pin: pin, p_phone: phone });
     if (error) fail(error);
     return toCustomer(data as CustomerRow);
   }

@@ -166,10 +166,20 @@ export function RewardsView({
 
   const handleClaimFreeDrink = async () => {
     if (!customer) return;
-    const updated = await loyaltyStore.redeemFreeDrink(customer.phone);
-    onCustomerChange(updated);
-    setRedemptionOpen(false);
-    onNotify('Free drink claimed! Card reset for your next round.');
+    try {
+      const updated = await loyaltyStore.redeemFreeDrink(customer.phone);
+      onCustomerChange(updated);
+      setRedemptionOpen(false);
+      onNotify('Free drink claimed! Card reset for your next round.');
+    } catch (e) {
+      // With Supabase, free drinks are redeemed by staff at the counter.
+      const msg = e instanceof Error ? e.message : '';
+      onNotify(
+        msg.includes('REDEEM_AT_COUNTER')
+          ? 'Show this ticket to the cashier to claim your free drink.'
+          : 'Could not claim the free drink. Try again.'
+      );
+    }
   };
 
   const handleSwitchNumber = async () => {

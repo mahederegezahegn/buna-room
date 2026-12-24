@@ -189,4 +189,81 @@ grant execute on function current_stamp_code() to anon, authenticated;
 grant execute on function get_customer(text) to anon, authenticated;
 grant execute on function register_customer(text, text) to anon, authenticated;
 grant execute on function award_stamp(text, text) to anon, authenticated;
-grant execute on function redeem_free_drink(text) to anon, authenticated;
+-- redeem_free_drink is NOT granted to anon: free drinks are redeemed by staff via admin_redeem_free_drink.
+
+-- ---------------------------------------------------------------------------
+-- Admin (staff) functions. Each one checks the admin PIN on the server.
+-- Set the PIN once in the SQL editor, e.g.:
+--   insert into cafe_secrets (name, value) values ('admin_pin', 'CHOOSE-A-LONG-PIN');
+-- ---------------------------------------------------------------------------
+
+create or replace function check_admin_pin(p_pin text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  stored text;
+begin
+  select value into stored from cafe_secrets where name = 'admin_pin';
+  if stored is null then
+    raise exception 'ADMIN_PIN_NOT_SET' using errcode = 'P0001';
+  end if;
+  if p_pin is distinct from stored then
+    raise exception 'ADMIN_PIN_WRONG' using errcode = 'P0001';
+  end if;
+end;
+$$;
+
+create or replace function admin_list_customers(p_pin text)
+returns setof customers
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform check_admin_pin(p_pin);
+  return query select * from customers order by updated_at desc;
+end;
+$$;
+
+create or replace function admin_add_stamp(p_pin text, p_phone text)
+returns customers
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  row customers;
+begin
+  perform check_admin_pin(p_pin);
+  update customers
+     set stamps = least(7, stamps + 1),
+         total_stamps_earned = total_stamps_earned + 1,
+         updated_at = now()
+   where phone = p_phone
+   returning * into row;
+  if not found then
+    raise exception 'CUSTOMER_NOT_FOUND' using errcode = 'P0001';
+  end if;
+  return row;
+end;
+$$;
+
+create or replace function admin_redeem_free_drink(p_pin text, p_phone text)
+returns customers
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform check_admin_pin(p_pin);
+  return redeem_free_drink(p_phone);
+end;
+$$;
+
+revoke all on function check_admin_pin(text) from anon, authenticated;
+grant execute on function admin_list_customers(text) to anon, authenticated;
+grant execute on function admin_add_stamp(text, text) to anon, authenticated;
+grant execute on function admin_redeem_free_drink(text, text) to anon, authenticated;

@@ -84,6 +84,10 @@ export interface LoyaltyStore {
   awardStamp(phone: string, code: string): Promise<LoyaltyCustomer>;
   /** Counter screen: the code that is valid right now, and seconds until it rotates. */
   fetchCurrentStampCode(): Promise<{ code: string; secondsLeft: number }>;
+  /** Admin page. The PIN is checked on the server; the local store ignores it (dev only). */
+  adminListCustomers(pin: string): Promise<LoyaltyCustomer[]>;
+  adminAddStamp(pin: string, phone: string): Promise<LoyaltyCustomer>;
+  adminRedeemFreeDrink(pin: string, phone: string): Promise<LoyaltyCustomer>;
 }
 
 const CUSTOMERS_KEY = 'buna_room_customers_v1';
@@ -237,6 +241,18 @@ class LocalStorageLoyaltyStore implements LoyaltyStore {
 
   async fetchCurrentStampCode(): Promise<{ code: string; secondsLeft: number }> {
     return { code: computeCodeForBucket('STAMP', getTimeBucket()), secondsLeft: getSecondsRemainingInWindow() };
+  }
+
+  async adminListCustomers(): Promise<LoyaltyCustomer[]> {
+    return Object.values(readCustomersMap()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async adminAddStamp(_pin: string, phone: string): Promise<LoyaltyCustomer> {
+    return this.addStamps(phone, 1);
+  }
+
+  async adminRedeemFreeDrink(_pin: string, phone: string): Promise<LoyaltyCustomer> {
+    return this.redeemFreeDrink(phone);
   }
 }
 
