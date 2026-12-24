@@ -7,7 +7,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { LoyaltyCustomer, LoyaltyStore } from './loyaltyStore';
+import type { AdminOverview, LoyaltyCustomer, LoyaltyStore } from './loyaltyStore';
 
 const ACTIVE_PHONE_KEY = 'buna_room_active_phone_v1';
 
@@ -87,6 +87,20 @@ export class SupabaseLoyaltyStore implements LoyaltyStore {
     const { data, error } = await this.db.rpc('admin_list_customers', { p_pin: pin });
     if (error) fail(error);
     return ((data ?? []) as CustomerRow[]).map(toCustomer);
+  }
+
+  async adminOverview(pin: string): Promise<AdminOverview> {
+    const { data, error } = await this.db.rpc('admin_overview', { p_pin: pin });
+    if (error) fail(error);
+    const row = data as {
+      customers: number;
+      readyToRedeem: number;
+      stampsGiven: number;
+      freeDrinksRedeemed: number;
+      stampsToday: number;
+      recent: { phone: string; firstName: string; scannedAt: string }[];
+    };
+    return { ...row, recent: row.recent ?? [] };
   }
 
   async adminAddStamp(pin: string, phone: string): Promise<LoyaltyCustomer> {

@@ -229,7 +229,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F2EFEA] flex justify-center">
-      <div className="w-full max-w-md min-h-screen bg-[#FAF8F5] relative flex flex-col sm:border-x sm:border-[#E7E5E0]">
+      <div className={`w-full ${adminMode ? '' : 'max-w-md'} min-h-screen bg-[#FAF8F5] relative flex flex-col sm:border-x sm:border-[#E7E5E0]`}>
         {adminMode ? (
           <AdminScreen onBack={handleCloseAdmin} onNotify={showToast} />
         ) : counterMode ? (
