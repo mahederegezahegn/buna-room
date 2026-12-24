@@ -2,16 +2,80 @@
 // Birr Tracker mobile API (contract v1, docs/api/birr-tracker-api.json in the budget app repo).
 // Served at: https://<project>.supabase.co/functions/v1/api/v1/...
 // Routes: POST /auth/login, POST /auth/logout, GET /employees/me, POST /sync/transactions.
+// Self-contained on purpose: the Supabase dashboard deploys one file per function.
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import {
-  endOfDayAddis,
-  fail,
-  json,
-  randomToken,
-  sha256Hex,
-  verifyPassword,
-} from '../_shared/common.ts';
+
+// ---------- shared helpers ----------
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  });
+}
+
+/** Error shape from docs/api/birr-tracker-api.json: { error: { code, message, retryable } }. */
+function fail(status: number, code: string, message: string, retryable = false): Response {
+  return json({ error: { code, message, retryable } }, status);
+}
+
+const enc = new TextEncoder();
+
+function toB64(bytes: Uint8Array): string {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+
+function fromB64(s: string): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)) as Uint8Array<ArrayBuffer>;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+  return [...digest].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Opaque 256-bit session token, base64url without padding. */
+function randomToken(): string {
+  return toB64(crypto.getRandomValues(new Uint8Array(32)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+const PBKDF2_ITERATIONS = 210_000;
+const MAX_ITERATIONS = 1_000_000;
+
+async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
+  return new Uint8Array(bits);
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [algo, iterText, saltB64, hashB64] = stored.split('$');
+  const iterations = Number(iterText);
+  if (algo !== 'pbkdf2_sha256' || !saltB64 || !hashB64) return false;
+  if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > MAX_ITERATIONS) return false;
+  const actual = await pbkdf2(password, fromB64(saltB64), iterations);
+  const expected = fromB64(hashB64);
+  if (actual.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) diff |= actual[i] ^ expected[i];
+  return diff === 0;
+}
+
+const ADDIS_OFFSET_MS = 3 * 60 * 60 * 1000; // Africa/Addis_Ababa is UTC+3 with no DST.
+
+/** 23:59:59 on the Addis Ababa calendar day of now, as epoch ms. */
+function endOfDayAddis(now: number): number {
+  const local = new Date(now + ADDIS_OFFSET_MS);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 23, 59, 59) - ADDIS_OFFSET_MS;
+}
+
+// ---------- API ----------
 
 const MAX_BATCH_ITEMS = 200;
 const MAX_BATCH_BYTES = 262_144;
@@ -42,7 +106,7 @@ Deno.serve(async (req) => {
 
     const match = routes[route];
     if (!match) return fail(404, 'NOT_FOUND', 'No such endpoint.');
-    if (req.method !== match.method) return fail(405, 'METHOD_NOT_ALLOWED', `Use ${match.method}.`);
+    if (req.method !== match.method) return fail(405, 'METHOD_NOT_ALLOWED', 'Use ' + match.method + '.');
     return await match.handler(req);
   } catch (err) {
     console.error('unhandled', err);
@@ -73,7 +137,7 @@ function normalizePhone(input: unknown): string | null {
   if (typeof input !== 'string') return null;
   const s = input.replace(/[\s-]/g, '');
   if (/^\+251[79]\d{8}$/.test(s)) return s;
-  if (/^0[79]\d{8}$/.test(s)) return `+251${s.slice(1)}`;
+  if (/^0[79]\d{8}$/.test(s)) return '+251' + s.slice(1);
   return null;
 }
 
@@ -271,7 +335,7 @@ async function syncTransactions(req: Request): Promise<Response> {
   if (!deviceId) return fail(422, 'VALIDATION_FAILED', 'deviceId is required.');
   if (!Array.isArray(body.items)) return fail(422, 'VALIDATION_FAILED', 'items must be an array.');
   if (body.items.length > MAX_BATCH_ITEMS) {
-    return fail(413, 'BATCH_TOO_LARGE', `At most ${MAX_BATCH_ITEMS} items per batch.`);
+    return fail(413, 'BATCH_TOO_LARGE', 'At most ' + MAX_BATCH_ITEMS + ' items per batch.');
   }
   const includeRawSms = body.includeRawSms === true;
 
