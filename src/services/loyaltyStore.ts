@@ -72,6 +72,16 @@ export function formatPhoneDisplay(phone: string): string {
  * Clean async interface so localStorage can be swapped for Supabase later
  * without changing UI components.
  */
+export interface AdminOverview {
+  customers: number;
+  readyToRedeem: number;
+  stampsGiven: number;
+  freeDrinksRedeemed: number;
+  /** Stamps scanned since midnight, Addis Ababa time. */
+  stampsToday: number;
+  recent: { phone: string; firstName: string; scannedAt: string }[];
+}
+
 export interface LoyaltyStore {
   getCurrentPhone(): Promise<string | null>;
   setCurrentPhone(phone: string | null): Promise<void>;
@@ -86,6 +96,7 @@ export interface LoyaltyStore {
   fetchCurrentStampCode(): Promise<{ code: string; secondsLeft: number }>;
   /** Admin page. The PIN is checked on the server; the local store ignores it (dev only). */
   adminListCustomers(pin: string): Promise<LoyaltyCustomer[]>;
+  adminOverview(pin: string): Promise<AdminOverview>;
   adminAddStamp(pin: string, phone: string): Promise<LoyaltyCustomer>;
   adminRedeemFreeDrink(pin: string, phone: string): Promise<LoyaltyCustomer>;
 }
@@ -245,6 +256,19 @@ class LocalStorageLoyaltyStore implements LoyaltyStore {
 
   async adminListCustomers(): Promise<LoyaltyCustomer[]> {
     return Object.values(readCustomersMap()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  /** Dev store has no stamp timestamps, so today's count and recent activity are empty here. */
+  async adminOverview(): Promise<AdminOverview> {
+    const list = Object.values(readCustomersMap());
+    return {
+      customers: list.length,
+      readyToRedeem: list.filter((c) => c.stamps >= STAMPS_FOR_FREE_DRINK).length,
+      stampsGiven: list.reduce((n, c) => n + c.totalStampsEarned, 0),
+      freeDrinksRedeemed: list.reduce((n, c) => n + c.freeDrinksRedeemed, 0),
+      stampsToday: 0,
+      recent: [],
+    };
   }
 
   async adminAddStamp(_pin: string, phone: string): Promise<LoyaltyCustomer> {
