@@ -18,7 +18,7 @@ import { RedemptionTicket } from './RedemptionTicket';
 function stampErrorMessage(e: unknown): string {
   const msg = e instanceof Error ? e.message : '';
   if (msg.includes('CODE_ALREADY_USED')) return 'This code was already scanned on your card. Wait for the next code.';
-  if (msg.includes('CODE_INVALID_OR_EXPIRED')) return 'This code has expired. Scan the code on the counter screen again.';
+  if (msg.includes('CODE_INVALID_OR_EXPIRED')) return 'That code is not valid or has expired. Check the counter screen and try the current code.';
   if (msg.includes('CUSTOMER_NOT_FOUND')) return 'Your card was not found. Sign in again.';
   return 'Could not add the stamp. Check your connection and try again.';
 }

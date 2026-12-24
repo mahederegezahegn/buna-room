@@ -230,7 +230,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
 
         {!loading && visible.length === 0 && !error && (
           <div className="rounded-2xl border border-dashed border-[#D6D3CD] p-6 text-center text-sm text-[#71717A]">
-            {customers.length === 0 ? 'No customers yet. They appear after they sign in on the Rewards tab.' : 'No customers match this search.'}
+            {customers.length === 0 ? 'No customers yet. They appear after they sign in on the Rewards tab.' : query.trim() ? 'No customers match this search.' : 'No customers are ready to redeem yet.'}
           </div>
         )}
 

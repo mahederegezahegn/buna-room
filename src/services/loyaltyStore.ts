@@ -256,8 +256,10 @@ class LocalStorageLoyaltyStore implements LoyaltyStore {
   }
 }
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// import.meta.env exists under Vite only; the guard keeps this module loadable in node tests.
+const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+const SUPABASE_URL = viteEnv.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = viteEnv.VITE_SUPABASE_ANON_KEY;
 
 /** Supabase when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are set, otherwise the local dev store. */
 export const loyaltyStore: LoyaltyStore =
