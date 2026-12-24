@@ -1,16 +1,18 @@
-import { Lock, Languages } from 'lucide-react';
+import { Lock, Languages, ShieldCheck } from 'lucide-react';
 import { TRANSLATIONS, type Language } from '../i18n/translations';
 
 interface HeaderProps {
   language: Language;
   onToggleLanguage: () => void;
   onOpenCounter: () => void;
+  onOpenAdmin: () => void;
 }
 
 export function Header({
   language,
   onToggleLanguage,
   onOpenCounter,
+  onOpenAdmin,
 }: HeaderProps) {
   const t = TRANSLATIONS[language];
 
@@ -35,6 +37,16 @@ export function Header({
           <span className={language === 'am' ? 'text-[#4A5D4E]' : 'text-[#71717A]'}>
             አማ
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenAdmin}
+          title="Staff admin"
+          aria-label="Staff admin"
+          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#71717A] hover:text-[#18181B] hover:bg-[#E7E5E0]/50 active:scale-[0.96] transition"
+        >
+          <ShieldCheck className="w-4 h-4" />
         </button>
 
         <button

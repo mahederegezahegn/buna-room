@@ -15,6 +15,7 @@ import { RewardsView } from './components/rewards/RewardsView';
 import { PlayView } from './components/games/PlayView';
 import { LoungeView } from './components/lounge/LoungeView';
 import { CounterScreen } from './components/counter/CounterScreen';
+import { AdminScreen } from './components/admin/AdminScreen';
 
 const LANG_STORAGE_KEY = 'buna_room_lang_v1';
 
@@ -49,10 +50,19 @@ function isCounterPath(): boolean {
   }
 }
 
+function isAdminPath(): boolean {
+  try {
+    return window.location.pathname.replace(/\/+$/, '') === '/admin';
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [tableNumber] = useState<number>(() => parseTableFromUrl());
   const [language, setLanguage] = useState<Language>(() => loadInitialLanguage());
   const [counterMode, setCounterMode] = useState<boolean>(() => isCounterPath());
+  const [adminMode, setAdminMode] = useState<boolean>(() => isAdminPath());
   const [activeTab, setActiveTab] = useState<AppTab>('menu');
 
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -93,6 +103,7 @@ export default function App() {
 
     const handlePopState = () => {
       setCounterMode(isCounterPath());
+      setAdminMode(isAdminPath());
     };
     window.addEventListener('popstate', handlePopState);
     return () => {
@@ -158,6 +169,28 @@ export default function App() {
     }
   };
 
+  const handleOpenAdmin = () => {
+    setAdminMode(true);
+    try {
+      const url = new URL(window.location.href);
+      url.pathname = '/admin';
+      window.history.pushState({}, '', url.toString());
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleCloseAdmin = () => {
+    setAdminMode(false);
+    try {
+      const url = new URL(window.location.href);
+      url.pathname = '/';
+      window.history.pushState({}, '', url.toString());
+    } catch {
+      // Ignore
+    }
+  };
+
   const handleIncrement = (itemId: string) => {
     setQuantities((prev) => ({
       ...prev,
@@ -197,7 +230,9 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F2EFEA] flex justify-center">
       <div className="w-full max-w-md min-h-screen bg-[#FAF8F5] relative flex flex-col sm:border-x sm:border-[#E7E5E0]">
-        {counterMode ? (
+        {adminMode ? (
+          <AdminScreen onBack={handleCloseAdmin} onNotify={showToast} />
+        ) : counterMode ? (
           <CounterScreen
             language={language}
             onBack={handleCloseCounter}
@@ -209,6 +244,7 @@ export default function App() {
               language={language}
               onToggleLanguage={handleToggleLanguage}
               onOpenCounter={handleOpenCounter}
+              onOpenAdmin={handleOpenAdmin}
             />
 
             <main className="flex-1">

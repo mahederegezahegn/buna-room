@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import jsQR from 'jsqr';
 import { X, Camera, Keyboard, AlertCircle, CheckCircle2 } from 'lucide-react';
-import {
-  validateRotatingToken,
-  type QrTokenType,
-  type TokenValidationResult,
-} from '../../utils/qrToken';
+import { parseScannedCode, type QrTokenType } from '../../utils/qrToken';
 
 interface QrScannerModalProps {
   open: boolean;
   expectedType: QrTokenType;
   onClose: () => void;
-  onValidScan: (result: Required<Pick<TokenValidationResult, 'type' | 'bucket' | 'code'>>) => Promise<string | null>;
+  /** Receives the format-checked code; the server decides whether it is valid. */
+  onValidScan: (result: { type: QrTokenType; code: string }) => Promise<string | null>;
 }
 
 export function QrScannerModal({
@@ -33,20 +30,16 @@ export function QrScannerModal({
     if (scanLockedRef.current || processing) return;
     setErrorMsg(null);
 
-    const validation = validateRotatingToken(raw, expectedType);
-    if (!validation.valid || !validation.type || validation.bucket === undefined || !validation.code) {
-      setErrorMsg(validation.reason ?? 'Invalid or expired code.');
+    const parsed = parseScannedCode(raw, expectedType);
+    if (!parsed.valid) {
+      setErrorMsg(parsed.reason);
       return;
     }
 
     scanLockedRef.current = true;
     setProcessing(true);
     try {
-      const storeError = await onValidScan({
-        type: validation.type,
-        bucket: validation.bucket,
-        code: validation.code,
-      });
+      const storeError = await onValidScan({ type: parsed.type, code: parsed.code });
       if (storeError) {
         setErrorMsg(storeError);
         scanLockedRef.current = false;

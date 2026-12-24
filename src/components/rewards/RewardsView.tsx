@@ -14,6 +14,15 @@ import { QrScannerModal } from './QrScannerModal';
 import { SpinWheelModal, type SpinPrize } from './SpinWheelModal';
 import { RedemptionTicket } from './RedemptionTicket';
 
+/** Maps the server's error codes (raised by award_stamp) to what the customer sees. */
+function stampErrorMessage(e: unknown): string {
+  const msg = e instanceof Error ? e.message : '';
+  if (msg.includes('CODE_ALREADY_USED')) return 'This code was already scanned on your card. Wait for the next code.';
+  if (msg.includes('CODE_INVALID_OR_EXPIRED')) return 'That code is not valid or has expired. Check the counter screen and try the current code.';
+  if (msg.includes('CUSTOMER_NOT_FOUND')) return 'Your card was not found. Sign in again.';
+  return 'Could not add the stamp. Check your connection and try again.';
+}
+
 interface RewardsViewProps {
   customer: LoyaltyCustomer | null;
   onCustomerChange: (customer: LoyaltyCustomer | null) => void;
@@ -106,20 +115,16 @@ export function RewardsView({
 
   const handleValidStampScan = async (result: {
     type: QrTokenType;
-    bucket: number;
     code: string;
   }): Promise<string | null> => {
     if (!customer) return 'Please sign in first.';
-    const alreadyUsed = await loyaltyStore.isTokenUsed(
-      customer.phone,
-      'STAMP',
-      result.bucket
-    );
-    if (alreadyUsed) {
-      return 'This 60-second code was already scanned on your card. Wait for the next code.';
+    if (result.type !== 'STAMP') return 'Scan a Stamp QR instead.';
+    let updated: LoyaltyCustomer;
+    try {
+      updated = await loyaltyStore.awardStamp(customer.phone, result.code);
+    } catch (e) {
+      return stampErrorMessage(e);
     }
-    await loyaltyStore.markTokenUsed(customer.phone, 'STAMP', result.bucket);
-    const updated = await loyaltyStore.addStamps(customer.phone, 1);
     onCustomerChange(updated);
     setScannerOpen(false);
     if (updated.stamps >= STAMPS_FOR_FREE_DRINK) {
@@ -161,10 +166,20 @@ export function RewardsView({
 
   const handleClaimFreeDrink = async () => {
     if (!customer) return;
-    const updated = await loyaltyStore.redeemFreeDrink(customer.phone);
-    onCustomerChange(updated);
-    setRedemptionOpen(false);
-    onNotify('Free drink claimed! Card reset for your next round.');
+    try {
+      const updated = await loyaltyStore.redeemFreeDrink(customer.phone);
+      onCustomerChange(updated);
+      setRedemptionOpen(false);
+      onNotify('Free drink claimed! Card reset for your next round.');
+    } catch (e) {
+      // With Supabase, free drinks are redeemed by staff at the counter.
+      const msg = e instanceof Error ? e.message : '';
+      onNotify(
+        msg.includes('REDEEM_AT_COUNTER')
+          ? 'Show this ticket to the cashier to claim your free drink.'
+          : 'Could not claim the free drink. Try again.'
+      );
+    }
   };
 
   const handleSwitchNumber = async () => {
