@@ -27,9 +27,9 @@ function toCsv(rows: LoyaltyCustomer[]): string {
 
 function StatCard({ label, value, tone }: { label: string; value: number; tone?: 'accent' }) {
   return (
-    <div className="rounded-2xl border border-[#E7E5E0] bg-white p-3.5">
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-[#71717A]">{label}</div>
-      <div className={`mt-1 font-mono-num text-2xl font-semibold ${tone === 'accent' ? 'text-[#C26D4A]' : 'text-[#18181B]'}`}>{value}</div>
+    <div className="rounded-2xl border border-[#EADBCB] bg-white p-3.5">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-[#7A6A5E]">{label}</div>
+      <div className={`mt-1 font-mono-num text-2xl font-semibold ${tone === 'accent' ? 'text-[#B4553A]' : 'text-[#2A1A12]'}`}>{value}</div>
     </div>
   );
 }
@@ -38,7 +38,7 @@ function StampDots({ stamps }: { stamps: number }) {
   return (
     <div className="flex gap-1" aria-label={`${stamps} of ${STAMPS_FOR_FREE_DRINK} stamps`}>
       {Array.from({ length: STAMPS_FOR_FREE_DRINK }, (_, i) => (
-        <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < stamps ? 'bg-[#4A5D4E]' : 'bg-[#E7E5E0]'}`} />
+        <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < stamps ? 'bg-[#3B2418]' : 'bg-[#EADBCB]'}`} />
       ))}
     </div>
   );
@@ -142,20 +142,20 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
 
   if (!pin) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
-        <div className="h-14 px-4 border-b border-[#E7E5E0] bg-white flex items-center">
-          <button type="button" onClick={onBack} className="min-h-[40px] px-2.5 -ml-2 rounded-xl text-sm font-medium text-[#18181B] hover:bg-[#FAF8F5] flex items-center gap-1.5">
+      <div className="min-h-screen bg-[#FBF4EC] flex flex-col">
+        <div className="h-14 px-4 border-b border-[#EADBCB] bg-white flex items-center">
+          <button type="button" onClick={onBack} className="min-h-[40px] px-2.5 -ml-2 rounded-xl text-sm font-medium text-[#2A1A12] hover:bg-[#FBF4EC] flex items-center gap-1.5">
             <ArrowLeft className="w-4 h-4" />
             <span>Back to cafe</span>
           </button>
         </div>
         <form onSubmit={submitPin} className="flex-1 px-5 py-10 flex flex-col items-center justify-center gap-4 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#4A5D4E]/10 flex items-center justify-center">
-            <ShieldCheck className="w-7 h-7 text-[#4A5D4E]" />
+          <div className="w-14 h-14 rounded-2xl bg-[#3B2418]/10 flex items-center justify-center">
+            <ShieldCheck className="w-7 h-7 text-[#3B2418]" />
           </div>
-          <h1 className="font-display text-xl font-semibold text-[#18181B]">Staff admin</h1>
-          <p className="text-sm text-[#71717A] max-w-xs">Enter the staff PIN to see customers and cards.</p>
-          {error && <p className="text-sm text-[#C26D4A]">{error}</p>}
+          <h1 className="font-display text-xl font-semibold text-[#2A1A12]">Manager portal</h1>
+          <p className="text-sm text-[#7A6A5E] max-w-xs">Enter the staff PIN to see customers and cards.</p>
+          {error && <p className="text-sm text-[#B4553A]">{error}</p>}
           <input
             type="password"
             inputMode="numeric"
@@ -164,9 +164,9 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
             onChange={(e) => setPinInput(e.target.value)}
             placeholder="Staff PIN"
             aria-label="Staff PIN"
-            className="w-full max-w-xs rounded-xl border border-[#E7E5E0] bg-white px-4 py-3 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-[#4A5D4E]/30"
+            className="w-full max-w-xs rounded-xl border border-[#EADBCB] bg-white px-4 py-3 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-[#3B2418]/30"
           />
-          <button type="submit" disabled={!pinInput.trim()} className="w-full max-w-xs min-h-[48px] rounded-xl bg-[#4A5D4E] text-white font-semibold disabled:opacity-40 active:scale-[0.99] transition">
+          <button type="submit" disabled={!pinInput.trim()} className="w-full max-w-xs min-h-[48px] rounded-xl bg-[#3B2418] text-white font-semibold disabled:opacity-40 active:scale-[0.99] transition">
             Open admin
           </button>
         </form>
@@ -175,13 +175,13 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
-      <div className="h-14 px-4 border-b border-[#E7E5E0] bg-white flex items-center justify-between">
-        <button type="button" onClick={onBack} className="min-h-[40px] px-2.5 -ml-2 rounded-xl text-sm font-medium text-[#18181B] hover:bg-[#FAF8F5] flex items-center gap-1.5">
+    <div className="min-h-screen bg-[#FBF4EC] flex flex-col">
+      <div className="h-14 px-4 border-b border-[#EADBCB] bg-white flex items-center justify-between">
+        <button type="button" onClick={onBack} className="min-h-[40px] px-2.5 -ml-2 rounded-xl text-sm font-medium text-[#2A1A12] hover:bg-[#FBF4EC] flex items-center gap-1.5">
           <ArrowLeft className="w-4 h-4" />
           <span>Back to cafe</span>
         </button>
-        <span className="text-xs font-semibold text-[#4A5D4E]">Staff admin</span>
+        <span className="text-xs font-semibold text-[#3B2418]">Manager portal</span>
       </div>
 
       <div className="px-4 py-5 space-y-4">
@@ -193,8 +193,8 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
         </div>
 
         <div className="flex gap-2">
-          <label className="flex-1 flex items-center gap-2 rounded-xl border border-[#E7E5E0] bg-white px-3">
-            <Search className="w-4 h-4 text-[#71717A]" />
+          <label className="flex-1 flex items-center gap-2 rounded-xl border border-[#EADBCB] bg-white px-3">
+            <Search className="w-4 h-4 text-[#7A6A5E]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -203,10 +203,10 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
               className="w-full min-h-[44px] bg-transparent text-sm focus:outline-none"
             />
           </label>
-          <button type="button" onClick={() => void load(pin)} aria-label="Refresh" className="min-h-[44px] min-w-[44px] rounded-xl border border-[#E7E5E0] bg-white flex items-center justify-center hover:bg-[#FAF8F5]">
+          <button type="button" onClick={() => void load(pin)} aria-label="Refresh" className="min-h-[44px] min-w-[44px] rounded-xl border border-[#EADBCB] bg-white flex items-center justify-center hover:bg-[#FBF4EC]">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button type="button" onClick={exportCsv} aria-label="Export CSV" disabled={visible.length === 0} className="min-h-[44px] min-w-[44px] rounded-xl border border-[#E7E5E0] bg-white flex items-center justify-center hover:bg-[#FAF8F5] disabled:opacity-40">
+          <button type="button" onClick={exportCsv} aria-label="Export CSV" disabled={visible.length === 0} className="min-h-[44px] min-w-[44px] rounded-xl border border-[#EADBCB] bg-white flex items-center justify-center hover:bg-[#FBF4EC] disabled:opacity-40">
             <Download className="w-4 h-4" />
           </button>
         </div>
@@ -219,17 +219,17 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
               role="tab"
               aria-selected={filter === f}
               onClick={() => setFilter(f)}
-              className={`min-h-[36px] px-3.5 rounded-full text-sm font-semibold border transition ${filter === f ? 'bg-[#4A5D4E] text-white border-[#4A5D4E]' : 'bg-white text-[#18181B] border-[#E7E5E0]'}`}
+              className={`min-h-[36px] px-3.5 rounded-full text-sm font-semibold border transition ${filter === f ? 'bg-[#3B2418] text-white border-[#3B2418]' : 'bg-white text-[#2A1A12] border-[#EADBCB]'}`}
             >
               {f === 'all' ? 'All' : 'Ready to redeem'}
             </button>
           ))}
         </div>
 
-        {error && <div className="rounded-xl bg-[#C26D4A]/10 text-[#8A4A2E] text-sm px-3.5 py-2.5">{error}</div>}
+        {error && <div className="rounded-xl bg-[#B4553A]/10 text-[#8A4A2E] text-sm px-3.5 py-2.5">{error}</div>}
 
         {!loading && visible.length === 0 && !error && (
-          <div className="rounded-2xl border border-dashed border-[#D6D3CD] p-6 text-center text-sm text-[#71717A]">
+          <div className="rounded-2xl border border-dashed border-[#D9C7B4] p-6 text-center text-sm text-[#7A6A5E]">
             {customers.length === 0 ? 'No customers yet. They appear after they sign in on the Rewards tab.' : query.trim() ? 'No customers match this search.' : 'No customers are ready to redeem yet.'}
           </div>
         )}
@@ -239,13 +239,13 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
             const ready = c.stamps >= STAMPS_FOR_FREE_DRINK;
             const busy = busyPhone === c.phone;
             return (
-              <li key={c.phone} className="rounded-2xl border border-[#E7E5E0] bg-white p-3.5">
+              <li key={c.phone} className="rounded-2xl border border-[#EADBCB] bg-white p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#18181B] truncate">{c.firstName}</div>
-                    <div className="font-mono-num text-xs text-[#71717A]">{formatPhoneDisplay(c.phone)}</div>
+                    <div className="font-semibold text-[#2A1A12] truncate">{c.firstName}</div>
+                    <div className="font-mono-num text-xs text-[#7A6A5E]">{formatPhoneDisplay(c.phone)}</div>
                   </div>
-                  <div className="text-right text-[11px] text-[#71717A] shrink-0">
+                  <div className="text-right text-[11px] text-[#7A6A5E] shrink-0">
                     <div>Last visit</div>
                     <div>{formatDate(c.updatedAt)}</div>
                   </div>
@@ -253,7 +253,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <div className="space-y-1.5">
                     <StampDots stamps={c.stamps} />
-                    <div className="text-xs text-[#71717A]">
+                    <div className="text-xs text-[#7A6A5E]">
                       {c.stamps}/{STAMPS_FOR_FREE_DRINK} stamps · {c.freeDrinksRedeemed} {c.freeDrinksRedeemed === 1 ? "drink" : "drinks"} redeemed
                     </div>
                   </div>
@@ -263,7 +263,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
                       disabled={busy || ready}
                       onClick={() => act(c.phone, () => loyaltyStore.adminAddStamp(pin, c.phone), `+1 stamp for ${c.firstName}`)}
                       aria-label={`Add a stamp for ${c.firstName}`}
-                      className="min-h-[40px] px-3 rounded-xl border border-[#E7E5E0] bg-white text-sm font-semibold flex items-center gap-1 disabled:opacity-40 hover:bg-[#FAF8F5]"
+                      className="min-h-[40px] px-3 rounded-xl border border-[#EADBCB] bg-white text-sm font-semibold flex items-center gap-1 disabled:opacity-40 hover:bg-[#FBF4EC]"
                     >
                       <Plus className="w-4 h-4" /> Stamp
                     </button>
@@ -272,7 +272,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
                       disabled={busy || !ready}
                       onClick={() => act(c.phone, () => loyaltyStore.adminRedeemFreeDrink(pin, c.phone), `Free drink redeemed for ${c.firstName}`)}
                       aria-label={`Redeem free drink for ${c.firstName}`}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#C26D4A] text-white text-sm font-semibold flex items-center gap-1 disabled:opacity-40"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#B4553A] text-white text-sm font-semibold flex items-center gap-1 disabled:opacity-40"
                     >
                       <Gift className="w-4 h-4" /> Redeem
                     </button>
