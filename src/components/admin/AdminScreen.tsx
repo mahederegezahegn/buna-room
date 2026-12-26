@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, Coffee, Download, Gift, LayoutDashboard, Plus, RefreshCw, Search, ShieldCheck, Ticket, Users } from 'lucide-react';
+import { ArrowLeft, Coffee, Download, Gift, Gamepad2, LayoutDashboard, Plus, RefreshCw, Search, ShieldCheck, Ticket, Users, UtensilsCrossed, Wallet } from 'lucide-react';
 import {
   formatPhoneDisplay,
   loyaltyStore,
@@ -8,16 +8,24 @@ import {
   type AdminOverview,
   type LoyaltyCustomer,
 } from '../../services/loyaltyStore';
+import { FinanceSection } from './FinanceSection';
+import { GamesSection } from './GamesSection';
+import { MenuSection } from './MenuSection';
+import { WaitersSection } from './WaitersSection';
 
 const PIN_KEY = 'buna_room_admin_pin_session';
 const CAFE_TIME_ZONE = 'Africa/Addis_Ababa';
 
-type View = 'overview' | 'customers';
+type View = 'overview' | 'customers' | 'waiters' | 'menu' | 'games' | 'finance';
 type Filter = 'all' | 'ready';
 
 const NAV: { id: View; label: string; title: string; icon: LucideIcon }[] = [
   { id: 'overview', label: 'Overview', title: 'Café operations overview', icon: LayoutDashboard },
-  { id: 'customers', label: 'Customers', title: 'Customers and cards', icon: Users },
+  { id: 'waiters', label: 'Waiters', title: 'Waiter profiles and status', icon: Users },
+  { id: 'menu', label: 'Café menu', title: 'Café menu and ETB pricing', icon: UtensilsCrossed },
+  { id: 'games', label: 'Games', title: 'Lounge games control', icon: Gamepad2 },
+  { id: 'finance', label: 'Finance', title: 'Finance and verification', icon: Wallet },
+  { id: 'customers', label: 'Customers', title: 'Customers and cards', icon: Coffee },
 ];
 
 const EMPTY_OVERVIEW: AdminOverview = {
@@ -558,7 +566,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
-          <div className="mt-3 flex gap-2 lg:hidden" role="tablist" aria-label="Admin sections">
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Admin sections">
             {NAV.map((item) => {
               const active = view === item.id;
               return (
@@ -568,7 +576,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
                   role="tab"
                   aria-selected={active}
                   onClick={() => setView(item.id)}
-                  className={`min-h-[36px] px-3.5 rounded-full text-sm font-semibold border transition ${active ? 'bg-[#3B2418] text-white border-[#3B2418]' : 'bg-white text-[#2A1A12] border-[#EADBCB]'}`}
+                  className={`min-h-[36px] shrink-0 whitespace-nowrap px-3.5 rounded-full text-sm font-semibold border transition ${active ? 'bg-[#3B2418] text-white border-[#3B2418]' : 'bg-white text-[#2A1A12] border-[#EADBCB]'}`}
                 >
                   {item.label}
                 </button>
@@ -580,9 +588,14 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
         <main className="px-4 lg:px-8 py-6 max-w-6xl">
           {error && <div className="mb-4 rounded-xl bg-[#B4553A]/10 text-[#8A4A2E] text-sm px-3.5 py-2.5">{error}</div>}
 
-          {view === 'overview' ? (
+          {view === 'overview' && (
             <OverviewView stats={overview} ready={ready} busyPhone={busyPhone} onRedeem={redeem} loading={loading} />
-          ) : (
+          )}
+          {view === 'waiters' && <WaitersSection pin={pin} onNotify={onNotify} />}
+          {view === 'menu' && <MenuSection pin={pin} onNotify={onNotify} />}
+          {view === 'games' && <GamesSection pin={pin} onNotify={onNotify} />}
+          {view === 'finance' && <FinanceSection pin={pin} onNotify={onNotify} />}
+          {view === 'customers' && (
             <CustomersView
               customers={visible}
               totalCount={customers.length}
