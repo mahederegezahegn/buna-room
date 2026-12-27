@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, Coffee, Download, Gift, Gamepad2, LayoutDashboard, Plus, RefreshCw, Search, ShieldCheck, Ticket, Users, UtensilsCrossed, Wallet } from 'lucide-react';
+import { ArrowLeft, BarChart3, Coffee, Download, Gift, Gamepad2, LayoutDashboard, Plus, RefreshCw, Search, ShieldCheck, Ticket, Users, UtensilsCrossed, Wallet } from 'lucide-react';
 import {
   formatPhoneDisplay,
   loyaltyStore,
@@ -11,12 +11,13 @@ import {
 import { FinanceSection } from './FinanceSection';
 import { GamesSection } from './GamesSection';
 import { MenuSection } from './MenuSection';
+import { ReportsSection } from './ReportsSection';
 import { WaitersSection } from './WaitersSection';
 
 const PIN_KEY = 'buna_room_admin_pin_session';
 const CAFE_TIME_ZONE = 'Africa/Addis_Ababa';
 
-type View = 'overview' | 'customers' | 'waiters' | 'menu' | 'games' | 'finance';
+type View = 'overview' | 'customers' | 'waiters' | 'menu' | 'games' | 'finance' | 'reports';
 type Filter = 'all' | 'ready';
 
 const NAV: { id: View; label: string; title: string; icon: LucideIcon }[] = [
@@ -25,6 +26,7 @@ const NAV: { id: View; label: string; title: string; icon: LucideIcon }[] = [
   { id: 'menu', label: 'Café menu', title: 'Café menu and ETB pricing', icon: UtensilsCrossed },
   { id: 'games', label: 'Games', title: 'Lounge games control', icon: Gamepad2 },
   { id: 'finance', label: 'Finance', title: 'Finance and verification', icon: Wallet },
+  { id: 'reports', label: 'Reports', title: 'Sales and stamp reports', icon: BarChart3 },
   { id: 'customers', label: 'Customers', title: 'Customers and cards', icon: Coffee },
 ];
 
@@ -595,6 +597,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
           {view === 'menu' && <MenuSection pin={pin} onNotify={onNotify} />}
           {view === 'games' && <GamesSection pin={pin} onNotify={onNotify} />}
           {view === 'finance' && <FinanceSection pin={pin} onNotify={onNotify} />}
+          {view === 'reports' && <ReportsSection pin={pin} onNotify={onNotify} />}
           {view === 'customers' && (
             <CustomersView
               customers={visible}

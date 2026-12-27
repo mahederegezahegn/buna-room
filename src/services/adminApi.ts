@@ -255,3 +255,57 @@ export async function adminBillRecord(
 export async function adminBillSetStatus(pin: string, id: string, status: 'verified' | 'paid'): Promise<void> {
   await call('admin_bill_set_status', { p_pin: pin, p_bill: id, p_status: status });
 }
+
+// ---------------------------------------------------------------------------
+// Reports
+// ---------------------------------------------------------------------------
+
+export interface ReportDay {
+  day: string;
+  bills: number;
+  collectedEtb: number;
+  pendingEtb: number;
+  stamps: number;
+}
+
+export interface ReportMethod {
+  method: PaymentMethod;
+  bills: number;
+  collectedEtb: number;
+}
+
+export interface ReportWaiter {
+  name: string;
+  bills: number;
+  collectedEtb: number;
+}
+
+export interface ReportTotals {
+  collectedEtb: number;
+  pendingEtb: number;
+  bills: number;
+  pendingBills: number;
+  stamps: number;
+  newCustomers: number;
+  activeCustomers: number;
+}
+
+export interface ReportsPayload {
+  from: string;
+  to: string;
+  days: number;
+  daily: ReportDay[];
+  methods: ReportMethod[];
+  waiters: ReportWaiter[];
+  totals: ReportTotals;
+}
+
+export async function adminReports(pin: string, days: number): Promise<ReportsPayload> {
+  const data = await call<ReportsPayload>('admin_reports', { p_pin: pin, p_days: days });
+  return {
+    ...data,
+    daily: data.daily ?? [],
+    methods: data.methods ?? [],
+    waiters: data.waiters ?? [],
+  };
+}
