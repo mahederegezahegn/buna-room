@@ -309,3 +309,34 @@ export async function adminReports(pin: string, days: number): Promise<ReportsPa
     waiters: data.waiters ?? [],
   };
 }
+
+// ---------------------------------------------------------------------------
+// Manager sign-in (phone + password, same employees table as the mobile app)
+// ---------------------------------------------------------------------------
+
+export interface ManagerSession {
+  token: string;
+  expiresAt: number;
+  name: string;
+}
+
+/** Signs a manager in. Errors carry a code: INVALID_CREDENTIALS, NOT_A_MANAGER, EMPLOYEE_INACTIVE. */
+export async function adminSignIn(phone: string, password: string): Promise<ManagerSession> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    // Local dev store: no backend to check against.
+    return { token: 'local-dev', expiresAt: Date.now() + 12 * 60 * 60 * 1000, name: 'Local dev' };
+  }
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-auth`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone, password }),
+  });
+  const data = (await res.json().catch(() => ({}))) as
+    | ManagerSession
+    | { error?: { code?: string; message?: string } };
+  if (!res.ok || !('token' in data)) {
+    const code = 'error' in data ? data.error?.code : undefined;
+    throw new Error(code ?? 'SIGN_IN_FAILED');
+  }
+  return data;
+}
