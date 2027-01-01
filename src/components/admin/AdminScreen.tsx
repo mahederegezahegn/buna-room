@@ -8,6 +8,7 @@ import {
   type AdminOverview,
   type LoyaltyCustomer,
 } from '../../services/loyaltyStore';
+import { adminSignIn } from '../../services/adminApi';
 import { FinanceSection } from './FinanceSection';
 import { GamesSection } from './GamesSection';
 import { MenuSection } from './MenuSection';
@@ -369,7 +370,9 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
       return null;
     }
   });
-  const [pinInput, setPinInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
   const [view, setView] = useState<View>('overview');
   const [customers, setCustomers] = useState<LoyaltyCustomer[]>([]);
   const [overview, setOverview] = useState<AdminOverview>(EMPTY_OVERVIEW);
@@ -391,9 +394,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
       if (msg.includes('ADMIN_PIN_WRONG')) {
         setPin(null);
         sessionStorage.removeItem(PIN_KEY);
-        setError('Wrong PIN.');
-      } else if (msg.includes('ADMIN_PIN_NOT_SET')) {
-        setError('The admin PIN is not set on the server yet.');
+        setError('Your session has expired. Sign in again.');
       } else {
         setError('Could not load the dashboard. Check the connection.');
       }
@@ -406,13 +407,25 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
     if (pin) void load(pin);
   }, [pin, load]);
 
-  const submitPin = (e: FormEvent) => {
+  const submitSignIn = async (e: FormEvent) => {
     e.preventDefault();
-    const entered = pinInput.trim();
-    if (!entered) return;
-    sessionStorage.setItem(PIN_KEY, entered);
-    setPin(entered);
-    setPinInput('');
+    if (signingIn || !phoneInput.trim() || passwordInput.length < 8) return;
+    setSigningIn(true);
+    setError(null);
+    try {
+      const session = await adminSignIn(phoneInput.trim(), passwordInput);
+      sessionStorage.setItem(PIN_KEY, session.token);
+      setPin(session.token);
+      setPasswordInput('');
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (code === 'INVALID_CREDENTIALS') setError('Phone or password is wrong.');
+      else if (code === 'NOT_A_MANAGER') setError('This account does not have manager access.');
+      else if (code === 'EMPLOYEE_INACTIVE') setError('This account is inactive.');
+      else setError('Could not sign in. Check the connection and try again.');
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   const visible = useMemo(() => {
@@ -479,28 +492,41 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
           </button>
         </div>
         <div className="flex-1 flex items-center justify-center px-5 pb-16">
-          <form onSubmit={submitPin} className="w-full max-w-sm rounded-3xl border border-[#EADBCB] bg-white p-7 shadow-sm flex flex-col items-center gap-4 text-center">
+          <form onSubmit={submitSignIn} className="w-full max-w-sm rounded-3xl border border-[#EADBCB] bg-white p-7 shadow-sm flex flex-col items-center gap-4 text-center">
             <div className="w-14 h-14 rounded-2xl bg-[#3B2418] flex items-center justify-center">
               <ShieldCheck className="w-7 h-7 text-white" />
             </div>
             <div>
               <div className="text-xs font-semibold uppercase tracking-wide text-[#7A6A5E]">Buna Room</div>
               <h1 className="font-display text-xl font-semibold text-[#2A1A12]">Manager sign-in</h1>
-              <p className="mt-1 text-sm text-[#7A6A5E]">Enter the staff PIN to open the manager portal.</p>
+              <p className="mt-1 text-sm text-[#7A6A5E]">Sign in with your phone number and password.</p>
             </div>
-            {error && <p className="text-sm text-[#B4553A]">{error}</p>}
+            {error && <p role="alert" className="text-sm text-[#B4553A]">{error}</p>}
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="username"
+              value={phoneInput}
+              onChange={(e) => setPhoneInput(e.target.value)}
+              placeholder="Phone number"
+              aria-label="Phone number"
+              className="w-full rounded-xl border border-[#EADBCB] bg-[#FBF4EC] px-4 py-3 text-center text-lg focus:outline-none focus:ring-2 focus:ring-[#3B2418]/30"
+            />
             <input
               type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Staff PIN"
-              aria-label="Staff PIN"
-              className="w-full rounded-xl border border-[#EADBCB] bg-[#FBF4EC] px-4 py-3 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-[#3B2418]/30"
+              autoComplete="current-password"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              placeholder="Password"
+              aria-label="Password"
+              className="w-full rounded-xl border border-[#EADBCB] bg-[#FBF4EC] px-4 py-3 text-center text-lg focus:outline-none focus:ring-2 focus:ring-[#3B2418]/30"
             />
-            <button type="submit" disabled={!pinInput.trim()} className="w-full min-h-[48px] rounded-xl bg-[#3B2418] text-white font-semibold disabled:opacity-40 active:scale-[0.99] transition">
-              Sign in to manager portal
+            <button
+              type="submit"
+              disabled={signingIn || !phoneInput.trim() || passwordInput.length < 8}
+              className="w-full min-h-[48px] rounded-xl bg-[#3B2418] text-white font-semibold disabled:opacity-40 active:scale-[0.99] transition"
+            >
+              {signingIn ? 'Signing in…' : 'Sign in to manager portal'}
             </button>
           </form>
         </div>
