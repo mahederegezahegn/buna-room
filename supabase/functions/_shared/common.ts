@@ -58,7 +58,9 @@ export async function hashPassword(password: string): Promise<string> {
   return `pbkdf2_sha256$${PBKDF2_ITERATIONS}$${toB64(salt)}$${toB64(hash)}`;
 }
 
-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+export async function verifyPassword(password: string, stored: string | null | undefined): Promise<boolean> {
+  // An employee with no password set must get "wrong password", not a server error.
+  if (typeof stored !== 'string' || stored.length === 0) return false;
   const [algo, iterText, saltB64, hashB64] = stored.split('$');
   const iterations = Number(iterText);
   if (algo !== 'pbkdf2_sha256' || !saltB64 || !hashB64) return false;
