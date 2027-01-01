@@ -15,7 +15,8 @@ import { MenuSection } from './MenuSection';
 import { ReportsSection } from './ReportsSection';
 import { WaitersSection } from './WaitersSection';
 
-const PIN_KEY = 'buna_room_admin_pin_session';
+// Holds the manager session token (see services/adminApi.ts adminSignIn). Cleared when the tab closes.
+const SESSION_KEY = 'buna_room_admin_session';
 const CAFE_TIME_ZONE = 'Africa/Addis_Ababa';
 
 type View = 'overview' | 'customers' | 'waiters' | 'menu' | 'games' | 'finance' | 'reports';
@@ -365,7 +366,7 @@ function CustomersView({
 export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify: (message: string) => void }) {
   const [pin, setPin] = useState<string | null>(() => {
     try {
-      return sessionStorage.getItem(PIN_KEY);
+      return sessionStorage.getItem(SESSION_KEY);
     } catch {
       return null;
     }
@@ -393,7 +394,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
       const msg = e instanceof Error ? e.message : '';
       if (msg.includes('ADMIN_PIN_WRONG')) {
         setPin(null);
-        sessionStorage.removeItem(PIN_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
         setError('Your session has expired. Sign in again.');
       } else {
         setError('Could not load the dashboard. Check the connection.');
@@ -414,7 +415,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
     setError(null);
     try {
       const session = await adminSignIn(phoneInput.trim(), passwordInput);
-      sessionStorage.setItem(PIN_KEY, session.token);
+      sessionStorage.setItem(SESSION_KEY, session.token);
       setPin(session.token);
       setPasswordInput('');
     } catch (err) {
@@ -422,6 +423,7 @@ export function AdminScreen({ onBack, onNotify }: { onBack: () => void; onNotify
       if (code === 'INVALID_CREDENTIALS') setError('Phone or password is wrong.');
       else if (code === 'NOT_A_MANAGER') setError('This account does not have manager access.');
       else if (code === 'EMPLOYEE_INACTIVE') setError('This account is inactive.');
+      else if (code === 'TOO_MANY_ATTEMPTS') setError('Too many wrong attempts. Wait 15 minutes and try again.');
       else setError('Could not sign in. Check the connection and try again.');
     } finally {
       setSigningIn(false);
