@@ -54,7 +54,9 @@ async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>, iteration
   return new Uint8Array(bits);
 }
 
-async function verifyPassword(password: string, stored: string): Promise<boolean> {
+async function verifyPassword(password: string, stored: string | null | undefined): Promise<boolean> {
+  // An employee with no password set must get "wrong password", not a server error.
+  if (typeof stored !== 'string' || stored.length === 0) return false;
   const [algo, iterText, saltB64, hashB64] = stored.split('$');
   const iterations = Number(iterText);
   if (algo !== 'pbkdf2_sha256' || !saltB64 || !hashB64) return false;
